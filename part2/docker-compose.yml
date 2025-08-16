@@ -1,0 +1,14 @@
+
+services:
+  minitask_db:
+    image: postgres:latest
+    container_name: minitask_db
+    restart: always
+    environment:
+      POSTGRES_DB: pgdb
+      POSTGRES_USER: pguser
+      POSTGRES_PASSWORD: samplepwd
+    ports:
+      - "5332:5432"
+    
+
