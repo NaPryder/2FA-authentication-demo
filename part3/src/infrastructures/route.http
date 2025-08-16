@@ -1,0 +1,56 @@
+
+POST http://localhost:8888/api/v1/register HTTP/1.1
+content-type: application/json
+
+{
+    "email": "user@example.com",
+    "password": "password123"
+}
+
+
+###
+POST http://localhost:8888/api/v1/register HTTP/1.1
+content-type: application/json
+
+{
+    "email": "user2@example.com",
+    "password": "password123"
+}
+
+###
+
+GET http://localhost:8888/api/v1/users HTTP/1.1
+content-type: application/json
+
+###
+
+
+
+
+
+POST http://localhost:8888/api/v1/2fa/setup HTTP/1.1
+content-type: application/json
+Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797 
+# mock user token = user id (need to replace token every time user id changes)
+
+{
+    "userId": "b0a043dd-0200-4e79-af3f-da2a70889797",
+    "providerName": "Google Authenticator",
+    "providerType": "TOTP"
+} 
+
+
+###
+
+
+GET http://localhost:8888/api/v1/2fa/providers HTTP/1.1
+content-type: application/json
+Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797
+
+###
+
+GET http://localhost:8888/api/v1/2fa/sessions HTTP/1.1
+content-type: application/json
+Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797
+
+###
