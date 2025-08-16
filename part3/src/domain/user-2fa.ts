@@ -1,3 +1,4 @@
+import { SessionPurpose } from "./secret-session"
 
 export enum ProviderType {
   TOTP = "TOTP",
@@ -18,8 +19,16 @@ export interface User2FaProvider {
 
 // ================ Command For Setup 2FA Device Use Case ================
 
-export interface Setup2FaDeviceCommand {
+export interface Setup2FaProviderCommand {
   userId: string
   providerName: string
   providerType: ProviderType
+}
+
+
+export interface VerifyOTPCommand {
+  userId: string
+  refId: string
+  purpose: SessionPurpose
+  otp: string
 }

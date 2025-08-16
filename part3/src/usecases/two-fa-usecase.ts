@@ -1,8 +1,9 @@
 import { SecretSession, SessionPurpose } from "../domain/secret-session";
 import { SecretSessionRepository } from "../domain/secret-session-repository";
-import { ProviderType, Setup2FaDeviceCommand, User2FaProvider } from "../domain/user-2fa";
+import { ProviderType, Setup2FaProviderCommand, User2FaProvider, VerifyOTPCommand } from "../domain/user-2fa";
 import { User2FaRepository } from "../domain/user-2fa-repository";
 import crypto from "crypto";
+import { generateSecretKey, generateTOTP, verifyTOTP } from "../utils/secret-verifications";
 
 
 export class TwoFaUseCase {
@@ -12,29 +13,6 @@ export class TwoFaUseCase {
   ) { }
 
 
-  private generateSecretKey(length: number = 20): string {
-    // Changable algorithm
-
-    const buffer = crypto.randomBytes(length);
-
-    // Convert to Base32 
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-    let bits = "";
-    let secret = "";
-
-    for (let i = 0; i < buffer.length; i++) {
-      bits += buffer[i].toString(2).padStart(8, "0");
-    }
-
-    for (let i = 0; i + 5 <= bits.length; i += 5) {
-      const chunk = bits.substring(i, i + 5);
-      secret += alphabet[parseInt(chunk, 2)];
-    }
-
-    return secret;
-  }
-
-
   async getUser2FaProvider(
     userId: string,
     providerType: ProviderType
@@ -42,13 +20,13 @@ export class TwoFaUseCase {
     const user2FaProviders = await this.user2FaRepository.findUser2FaProviders(userId)
 
     return user2FaProviders
-      .find(p => p.providerType === providerType && p.isActive) ?? null;
+      ?.find(p => p.providerType === providerType && p.isActive)
+      ?? null;
   }
 
-  async setup2FaDevice(
-    command: Setup2FaDeviceCommand
+  async setup2FaProvider(
+    command: Setup2FaProviderCommand
   ) {
-
 
     // Find provider
     if (await this.getUser2FaProvider(command.userId, command.providerType)) {
@@ -56,7 +34,7 @@ export class TwoFaUseCase {
     }
 
     // Generate Secret Key (TOTP)
-    const secretKey = this.generateSecretKey();
+    const secretKey = generateSecretKey();
 
 
     // Create 2FA Provider
@@ -92,12 +70,59 @@ export class TwoFaUseCase {
     }
   }
 
-  // async findUser2FaProviders(userId: string): Promise<User2FaProvider[]> {
-  //   return this.user2FaRepository.findUser2FaProviders(userId);
-  // }
+  async verifyOtp(command: VerifyOTPCommand) {
+    const { userId, refId, purpose, otp } = command;
 
+    // Get session
+    const session = await this.sessionRepository.findSessionById(refId, purpose);
+    if (!session) {
+      throw new Error("Session not found");
+    }
+
+    const providers = await this.user2FaRepository.findUser2FaProviders(userId)
+    const provider = providers?.find(p => p.id === session.providerId) ?? null
+    if (!provider) {
+      throw new Error("2FA provider not found");
+    }
+
+    // Verify OTP with provider secret key
+    const valid = verifyTOTP(provider.secretKey, otp); // diff +- 30 seconds
+    if (!valid) {
+      throw new Error("Invalid OTP");
+    }
+
+    // Mark used session
+    const updatedSession = await this.sessionRepository.markUsedSession(session.id);
+
+    switch (session.purpose) {
+      case SessionPurpose.SETUP_DEVICE:
+        // Enable user 2FA provider
+        await this.user2FaRepository.enable2FaProvider(userId, session.providerId);
+        break;
+      case SessionPurpose.LOGIN:
+        // Handle verify device
+        break;
+      case SessionPurpose.FORGET_PASSWORD:
+        // Handle forget password
+        break;
+    }
+
+    return {
+      ...session,
+      usedAt: updatedSession?.usedAt,
+    }
+  }
 
   //  ====== test only
+
+  async getOtp(secretToken: string) {
+    // for bypass 3rd party provider
+    const otp = generateTOTP(secretToken);
+    return {
+      otp
+    }
+  }
+
   async getAll2FaProviders(userId: string) {
     const providers = await this.user2FaRepository.findUser2FaProviders(userId);
     return {

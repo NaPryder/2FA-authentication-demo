@@ -1,4 +1,5 @@
 
+# ======= Register User 1
 POST http://localhost:8888/api/v1/register HTTP/1.1
 content-type: application/json
 
@@ -9,6 +10,8 @@ content-type: application/json
 
 
 ###
+
+# ======= Register User 2
 POST http://localhost:8888/api/v1/register HTTP/1.1
 content-type: application/json
 
@@ -26,15 +29,14 @@ content-type: application/json
 
 
 
-
-
+# ======= Set up 2FA Provider
 POST http://localhost:8888/api/v1/2fa/setup HTTP/1.1
 content-type: application/json
-Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797 
+Authorization: Bearer 0df8796c-32b0-4b09-9eac-9104e2202953 
 # mock user token = user id (need to replace token every time user id changes)
 
 {
-    "userId": "b0a043dd-0200-4e79-af3f-da2a70889797",
+    "userId": "0df8796c-32b0-4b09-9eac-9104e2202953",
     "providerName": "Google Authenticator",
     "providerType": "TOTP"
 } 
@@ -43,14 +45,40 @@ Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797
 ###
 
 
+# ======= List All User 2FA Providers
+
 GET http://localhost:8888/api/v1/2fa/providers HTTP/1.1
 content-type: application/json
-Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797
+Authorization: Bearer 0df8796c-32b0-4b09-9eac-9104e2202953
 
 ###
 
+# ======= List All Secret Sessions
 GET http://localhost:8888/api/v1/2fa/sessions HTTP/1.1
 content-type: application/json
-Authorization: Bearer b0a043dd-0200-4e79-af3f-da2a70889797
+Authorization: Bearer 0df8796c-32b0-4b09-9eac-9104e2202953
 
 ###
+
+
+# ===== Generate OTP (Assum this is 3rd party provider)
+POST http://localhost:8888/api/v1/2fa-provider/otp HTTP/1.1
+content-type: application/json
+
+{
+    "secretToken": "FAG2S2SEHAE327Y2SWGYGJ3JUGI3E5VQ"
+}
+
+###
+
+
+# ===== Verify OTP
+POST http://localhost:8888/api/v1/2fa/verify HTTP/1.1
+content-type: application/json
+Authorization: Bearer 0df8796c-32b0-4b09-9eac-9104e2202953
+
+{
+   "otp": "456089s",
+   "refId": "d1e3ca86-1731-47d3-a12e-6c95af6dcb03", 
+   "purpose": "SETUP_DEVICE"
+}

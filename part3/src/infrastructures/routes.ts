@@ -14,11 +14,13 @@ export function buildRoutes(
 
   router.post('/2fa/setup', tokenVerification, twoFaController.setup2FaDevice)
 
+  router.post('/2fa/verify', tokenVerification, twoFaController.verifyOtp)
+
   // ==== Test only: check in-memory data
   router.get('/users', userController.getUsers)
   router.get('/user/:id', userController.getUser);
   router.get('/2fa/providers', tokenVerification, twoFaController.getAll2FaProviders);
   router.get('/2fa/sessions', tokenVerification, twoFaController.getAllUserSessions);
-
+  router.post('/2fa-provider/otp', twoFaController.generateOtp)
   return router;
 };

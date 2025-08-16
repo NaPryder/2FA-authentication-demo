@@ -104,6 +104,59 @@ Response: status 201
 then you can use `secretKey` and `refId` to get OTP for verification
 
 
+
+#### Generate OTP
+This endpoint act lick 3rd party 2FA provider
+
+You need to parse secret in body (created when set up 2FA provider)
+```http
+POST http://localhost:8888/api/v1/2fa-provider/otp HTTP/1.1
+content-type: application/json
+
+{
+    "secretToken": "RVHKCQH6CDQ6CGDMN6IQ43LUMOSER5ML"
+}
+```
+Response: status code 201
+```json
+{
+  "otp": "271511"
+}
+```
+
+
+### Verify OTP
+```http
+POST http://localhost:8888/api/v1/2fa/verify HTTP/1.1
+content-type: application/json
+Authorization: Bearer 74ecd5b0-766c-4b78-bff8-74cda5a075cd
+
+{
+   "otp": "099983",
+   "refId": "964cdac4-958f-43cc-afa1-87e385561e39", 
+   "purpose": "SETUP_DEVICE"
+}
+```
+Response: status code 201
+```json
+{
+  "id": "d1e3ca86-1731-47d3-a12e-6c95af6dcb03",
+  "userId": "0df8796c-32b0-4b09-9eac-9104e2202953",
+  "providerId": "685c733c-9141-49c2-80cd-e9bbdbd66303",
+  "purpose": "SETUP_DEVICE",
+  "secretToken": "FAG2S2SEHAE327Y2SWGYGJ3JUGI3E5VQ",
+  "createdAt": "2025-08-16T14:00:32.929Z",
+  "expiredAt": "2025-08-16T14:00:32.929Z",
+  "usedAt": "2025-08-16T14:01:09.726Z"
+}
+```
+Response: status code 400
+```json
+{
+  "message": "Error: Invalid OTP"
+}
+```
+
 ### Helpers
 As mentioned before,
 I use In-memory storage, 

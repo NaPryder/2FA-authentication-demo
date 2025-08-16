@@ -3,7 +3,7 @@ import crypto from "crypto";
 function base32ToBuffer(base32: string): Buffer {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = "";
-  for (let char of base32.replace(/=+$/, "")) {
+  for (let char of base32?.replace(/=+$/, "")) {
     const val = alphabet.indexOf(char.toUpperCase());
     if (val === -1) throw new Error("Invalid base32 character.");
     bits += val.toString(2).padStart(5, "0");
@@ -52,4 +52,26 @@ export function verifyTOTP(secret: string, token: string, window: number = 1): b
     if (otp === token) return true;
   }
   return false;
+}
+
+export function generateSecretKey(length: number = 20): string {
+  // Changable algorithm
+
+  const buffer = crypto.randomBytes(length);
+
+  // Convert to Base32 
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  let secret = "";
+
+  for (let i = 0; i < buffer.length; i++) {
+    bits += buffer[i].toString(2).padStart(8, "0");
+  }
+
+  for (let i = 0; i + 5 <= bits.length; i += 5) {
+    const chunk = bits.substring(i, i + 5);
+    secret += alphabet[parseInt(chunk, 2)];
+  }
+
+  return secret;
 }

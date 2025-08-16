@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from "express";
 import { UserUsecase } from "../../usecases/user-usecase";
 import { handleResponse, RESPONSE_STATUS } from "../../utils/response-helper";
 import { TwoFaUseCase } from "../../usecases/two-fa-usecase";
-import { Setup2FaDeviceCommand } from "../../domain/user-2fa";
+import { Setup2FaProviderCommand, VerifyOTPCommand } from "../../domain/user-2fa";
+import { SessionPurpose } from "../../domain/secret-session";
 
 
 export class TwoFaController {
@@ -13,14 +14,35 @@ export class TwoFaController {
   setup2FaDevice = async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const result = await this.usecase.setup2FaDevice(req.body);
-      const command: Setup2FaDeviceCommand = {
+      const result = await this.usecase.setup2FaProvider(req.body);
+      const command: Setup2FaProviderCommand = {
         userId: id,
         providerName: req.body.providerName,
         providerType: req.body.providerType
       }
       res.status(201).json(result);
 
+    } catch (error) {
+      handleResponse({
+        res,
+        status: RESPONSE_STATUS.BAD_REQUEST,
+        message: String(error)
+      })
+    }
+  }
+
+  verifyOtp = async (req: Request, res: Response) => {
+    try {
+      const { userId } = req as Request & { userId: string };
+
+      const command: VerifyOTPCommand = {
+        userId: userId,
+        refId: req.body.refId,
+        purpose: req.body.providerType as SessionPurpose,
+        otp: req.body.otp,
+      }
+      const result = await this.usecase.verifyOtp(command);
+      res.status(201).json(result);
     } catch (error) {
       handleResponse({
         res,
@@ -49,6 +71,20 @@ export class TwoFaController {
       const { userId } = req as Request & { userId: string };
       const result = await this.usecase.getSecretSession(userId);
       res.status(200).json(result);
+    } catch (error) {
+      handleResponse({
+        res,
+        status: RESPONSE_STATUS.BAD_REQUEST,
+        message: String(error)
+      })
+    }
+  }
+
+  generateOtp = async (req: Request, res: Response) => {
+    try {
+      const { secretToken } = req.body;
+      const result = await this.usecase.getOtp(secretToken);
+      res.status(201).json(result);
     } catch (error) {
       handleResponse({
         res,

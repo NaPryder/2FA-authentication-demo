@@ -3,7 +3,6 @@ import { User2FaRepository } from "../../domain/user-2fa-repository";
 
 
 export class InMemoryUser2FaRepository implements User2FaRepository {
-
   private mapUser2FAById = new Map<string, User2FaProvider>(); // key=provider id, value= User2FA provider
 
   async create(user2fa: User2FaProvider): Promise<User2FaProvider> {
@@ -18,6 +17,19 @@ export class InMemoryUser2FaRepository implements User2FaRepository {
         item => item.userId === userId
       )
     return user2FA
+  }
+
+  async enable2FaProvider(userId: string, providerId: string): Promise<User2FaProvider> {
+
+    const provider = this.mapUser2FAById.get(providerId);
+    if (!provider) {
+      throw new Error("2FA provider not found");
+    }
+
+    provider.isActive = true;
+    provider.updated_at = new Date();
+    this.mapUser2FAById.set(provider.id, provider);
+    return provider;
   }
 
 }
